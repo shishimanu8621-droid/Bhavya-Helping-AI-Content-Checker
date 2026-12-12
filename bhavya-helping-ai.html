@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="hi-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhavya Helping AI — AI Content Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f1a;
+  --bg-elevated: #111827;
+  --card: #151c2e;
+  --card-border: #1e293b;
+  --fg: #f1f5f9;
+  --fg-muted: #94a3b8;
+  --accent: #22d3ee;
+  --accent-dim: #06b6d4;
+  --accent-glow: rgba(34, 211, 238, 0.35);
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --success: #4ade80;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --shadow: 0 10px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.03);
+  --shadow-lg: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(34,211,238,0.08), transparent),
+              radial-gradient(ellipse 60% 80% at 100% 100%, rgba(99,102,241,0.06), transparent);
+  pointer-events: none;
+}
+
+/* ===== Layout ===== */
+.app { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; }
+.main { padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 32px); }
+
+/* ===== Header ===== */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: saturate(180%) blur(16px);
+  background: linear-gradient(180deg, rgba(10,15,26,0.95), rgba(10,15,26,0.6));
+  border-bottom: 1px solid var(--card-border);
+  padding: 16px clamp(16px, 4vw, 32px);
+}
+.header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 16px; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--fg); }
+.logo-mark {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: grid; place-items: center; position: relative; overflow: hidden;
+  box-shadow: 0 0 30px var(--accent-glow), inset 0 0 0 1px rgba(255,255,255,0.1);
+}
+.logo-mark::before {
+  content: ""; position: absolute; inset: -50%;
+  background: conic-gradient(from 0deg, transparent, var(--accent), transparent 40%);
+  animation: spin 3s linear infinite; opacity: 0.3;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.logo-mark svg { width: 24px; height: 24px; stroke: #0a0f1a; stroke-width: 2.5; z-index: 1; }
+.logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+.logo-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: clamp(1.1rem, 2.5vw, 1.35rem); letter-spacing: -0.02em; }
+.logo-tag { font-size: 0.65rem; color: var(--accent); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.header-actions { display: flex; gap: 10px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.875rem; cursor: pointer; transition: var(--transition); border: none; font-family: inherit; }
+.btn-primary { background: linear-gradient(135deg, var(--accent), #6366f1); color: #0a0f1a; box-shadow: 0 4px 20px var(--accent-glow); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--accent-glow); }
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost { background: transparent; color: var(--fg); border: 1px solid var(--card-border); }
+.btn-ghost:hover { background: var(--card); border-color: var(--accent); color: var(--accent); }
+
+/* ===== Hero ===== */
+.hero { max-width: 900px; margin: 0 auto 40px; text-align: center; padding: 20px 0; }
+.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.2); border-radius: 100px; font-size: 0.75rem; font-weight: 600; color: var(--accent); margin-bottom: 24px; letter-spacing: 0.05em; }
+.hero-badge::before { content: ""; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+.hero h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 16px; background: linear-gradient(135deg, var(--fg), var(--accent), #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero p { font-size: clamp(1rem, 2vw, 1.15rem); color: var(--fg-muted); max-width: 600px; margin: 0 auto; }
+
+/* ===== Upload Zone ===== */
+.upload-section { max-width: 720px; margin: 0 auto 32px; }
+.upload-zone {
+  border: 2px dashed var(--card-border); border-radius: var(--radius); padding: clamp(40px, 6vw, 60px) 24px;
+  background: linear-gradient(180deg, rgba(21,28,46,0.8), rgba(17,24,39,0.6));
+  transition: var(--transition); position: relative; cursor: pointer;
+}
+.upload-zone:hover, .upload-zone.drag-active {
+  border-color: var(--accent); background: linear-gradient(180deg, rgba(34,211,238,0.08), rgba(17,24,39,0.6));
+  box-shadow: 0 0 40px var(--accent-glow), inset 0 0 0 1px rgba(34,211,238,0.1);
+}
+.upload-zone.has-file { border-style: solid; border-color: var(--accent); cursor: default; }
+.upload-icon { width: 64px; height: 64px; margin: 0 auto 20px; stroke: var(--accent); opacity: 0.8; }
+.upload-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+.upload-desc { color: var(--fg-muted); font-size: 0.9rem; margin-bottom: 20px; }
+.upload-formats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.format-tag { padding: 4px 12px; background: var(--card); border: 1px solid var(--card-border); border-radius: 100px; font-size: 0.7rem; font-weight: 600; color: var(--fg-muted); }
+.upload-zone.has-file .upload-icon, .upload-zone.has-file .upload-title, .upload-zone.has-file .upload-desc { display: none; }
+.file-preview { display: none; text-align: center; }
+.upload-zone.has-file .file-preview { display: block; }
+.preview-img { max-width: 100%; max-height: 280px; border-radius: var(--radius-sm); box-shadow: var(--shadow); margin-bottom: 12px; }
+.preview-info { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; font-size: 0.8rem; color: var(--fg-muted); }
+.preview-info span { display: flex; align-items: center; gap: 6px; }
+.file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 1; }
+
+/* ===== Progress / Scan ===== */
+.scan-section { max-width: 720px; margin: 0 auto 32px; display: none; }
+.scan-section.active { display: block; animation: slideUp 0.4s var(--transition); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.scan-card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 32px; box-shadow: var(--shadow); }
+.scan-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.scan-thumb { width: 64px; height: 64px; border-radius: var(--radius-sm); object-fit: cover; box-shadow: var(--shadow); flex-shrink: 0; }
+.scan-meta { flex: 1; min-width: 0; }
+.scan-meta h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scan-meta p { font-size: 0.8rem; color: var(--fg-muted); }
+.progress-ring { position: relative; width: 140px; height: 140px; margin: 0 auto 24px; }
+.progress-ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+.progress-ring circle { fill: none; stroke-width: 8; stroke-linecap: round; }
+.progress-ring .bg { stroke: var(--card-border); }
+.progress-ring .fg { stroke: url(#grad); stroke-dasharray: 377; stroke-dashoffset: 377; transition: stroke-dashoffset 0.6s var(--transition); }
+.progress-ring .label { position: absolute; inset: 0; display: grid; place-items: center; flex-direction: column; }
+.progress-ring .value { font-family: 'Space Grotesk', sans-serif; font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.progress-ring .unit { font-size: 0.75rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.scan-status { text-align: center; font-size: 0.95rem; color: var(--fg-muted); min-height: 28px; margin-bottom: 16px; }
+.scan-status.active { color: var(--accent); }
+.scan-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--card-border); }
+.step { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: var(--radius-sm); transition: var(--transition); }
+.step-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--bg); border: 1px solid var(--card-border); display: grid; place-items: center; color: var(--fg-muted); transition: var(--transition); }
+.step.active .step-icon { background: var(--accent); border-color: var(--accent); color: #0a0f1a; box-shadow: 0 0 20px var(--accent-glow); }
+.step.completed .step-icon { background: var(--success); border-color: var(--success); color: #0a0f1a; }
+.step-label { font-size: 0.7rem; font-weight: 600; color: var(--fg-muted); text-align: center; }
+.step.active .step-label, .step.completed .step-label { color: var(--fg); }
+
+/* ===== Question Flow ===== */
+.question-section { max-width: 720px; margin: 0 auto 32px; display: none; }
+.question-section.active { display: block; animation: slideUp 0.4s var(--transition); }
+.question-card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 32px; box-shadow: var(--shadow); }
+.question-card h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; text-align: center; }
+.question-card > p { color: var(--fg-muted); text-align: center; margin-bottom: 24px; font-size: 0.95rem; }
+.option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.option-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 16px; background: var(--bg); border: 1px solid var(--card-border); border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); }
+.option-btn:hover { border-color: var(--accent); background: rgba(34,211,238,0.05); }
+.option-btn.selected { border-color: var(--accent); background: rgba(34,211,238,0.1); box-shadow: 0 0 30px var(--accent-glow); }
+.option-icon { width: 40px; height: 40px; stroke: var(--fg-muted); transition: var(--transition); }
+.option-btn:hover .option-icon, .option-btn.selected .option-icon { stroke: var(--accent); }
+.option-label { font-weight: 600; font-size: 0.875rem; }
+.option-desc { font-size: 0.7rem; color: var(--fg-muted); text-align: center; }
+.question-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--card-border); }
+
+/* ===== Region Selector (for specific part) ===== */
+.region-section { max-width: 720px; margin: 0 auto 32px; display: none; }
+.region-section.active { display: block; animation: slideUp 0.4s var(--transition); }
+.region-card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.region-header { padding: 20px 24px; border-bottom: 1px solid var(--card-border); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.region-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 600; }
+.region-canvas-wrap { position: relative; background: #000; }
+.region-canvas { display: block; max-width: 100%; height: auto; cursor: crosshair; }
+.region-overlay { position: absolute; inset: 0; pointer-events: none; }
+.region-box { position: absolute; border: 2px solid var(--accent); background: rgba(34,211,238,0.15); pointer-events: all; cursor: move; display: none; }
+.region-box.active { display: block; }
+.region-box::after { content: ""; position: absolute; bottom: -28px; left: 50%; transform: translateX(-50%); font-size: 0.65rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.region-actions { padding: 16px 24px; display: flex; gap: 12px; justify-content: flex-end; border-top: 1px solid var(--card-border); }
+
+/* ===== Results ===== */
+.results-section { max-width: 720px; margin: 0 auto 32px; display: none; }
+.results-section.active { display: block; animation: slideUp 0.4s var(--transition); }
+.results-grid { display: grid; gap: 16px; }
+.result-card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.result-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.result-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 600; }
+.result-badge { padding: 6px 14px; border-radius: 100px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.badge-ai { background: rgba(248,113,113,0.15); color: var(--danger); border: 1px solid rgba(248,113,113,0.3); }
+.badge-human { background: rgba(74,222,128,0.15); color: var(--success); border: 1px solid rgba(74,222,128,0.3); }
+.badge-mixed { background: rgba(251,191,36,0.15); color: var(--warn); border: 1px solid rgba(251,191,36,0.3); }
+.result-score { text-align: right; }
+.score-value { font-family: 'Space Grotesk', sans-serif; font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.score-value.ai { color: var(--danger); }
+.score-value.human { color: var(--success); }
+.score-value.mixed { color: var(--warn); }
+.score-label { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+.result-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; padding-top: 16px; border-top: 1px solid var(--card-border); }
+.detail-item { display: flex; flex-direction: column; gap: 4px; }
+.detail-label { font-size: 0.7rem; color: var(--fg-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.detail-value { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 600; }
+.detail-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.detail-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s var(--transition); }
+.bar-ai { background: linear-gradient(90deg, var(--danger), #fb7185); }
+.bar-human { background: linear-gradient(90deg, var(--success), #86efac); }
+.bar-mixed { background: linear-gradient(90deg, var(--warn), #fcd34d); }
+.disclaimer { margin-top: 20px; padding: 16px; background: rgba(34,211,238,0.05); border: 1px solid rgba(34,211,238,0.15); border-radius: var(--radius-sm); font-size: 0.8rem; color: var(--fg-muted); line-height: 1.7; }
+.disclaimer strong { color: var(--accent); }
+
+/* ===== Footer ===== */
+.footer { border-top: 1px solid var(--card-border); padding: 32px clamp(16px, 4vw, 32px); background: rgba(10,15,26,0.8); }
+.footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+.footer-brand { display: flex; align-items: center; gap: 10px; }
+.footer-brand .logo-mark { width: 32px; height: 32px; }
+.footer-brand .logo-title { font-size: 1rem; }
+.footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+.footer-links a { color: var(--fg-muted); text-decoration: none; font-size: 0.85rem; transition: var(--transition); }
+.footer-links a:hover { color: var(--accent); }
+.footer-copy { font-size: 0.75rem; color: var(--fg-muted); }
+
+/* ===== Toast / Alert ===== */
+.toast { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); transform: translateY(100px); opacity: 0; transition: var(--transition); }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.toast-success .toast-icon { stroke: var(--success); }
+.toast-error .toast-icon { stroke: var(--danger); }
+.toast-info .toast-icon { stroke: var(--accent); }
+
+/* ===== Loading Spinner ===== */
+.spinner { width: 20px; height: 20px; border: 2px solid var(--card-border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-loading .btn-text { display: none; }
+.btn-loading .spinner { display: block; }
+
+/* ===== Reduced Motion ===== */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+/* ===== Mobile Adjustments ===== */
+@media (max-width: 560px) {
+  .scan-steps { grid-template-columns: 1fr; }
+  .step { flex-direction: row; justify-content: flex-start; text-align: left; }
+  .result-score { text-align: left; }
+  .score-value { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="header" role="banner">
+    <div class="header-inner">
+      <a href="#" class="logo" aria-label="Bhavya Helping AI - Home">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">Bhavya Helping AI</span>
+          <span class="logo-tag">AI Content Detector</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <button class="btn btn-ghost" id="resetBtn" aria-label="Reset and start over">नई जांच</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="main" role="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <span class="hero-badge">🔒 100% Local · No Upload · No API Key</span>
+      <h1 id="hero-title">AI Generated Content Detector</h1>
+      <p>Upload any photo or video — scan locally in your browser, choose what to analyze, get instant AI-confidence scores. Your media never leaves your device.</p>
+    </section>
+
+    <!-- Upload Zone -->
+    <section class="upload-section" aria-labelledby="upload-title">
+      <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Drop or click to select image or video file">
+        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 10l-5 5-5-5M12 15V3"/></svg>
+        <h2 class="upload-title" id="upload-title">फोटो या वीडियो अपलोड करें</h2>
+        <p class="upload-desc">Drag & drop ya click karein — JPG, PNG, WebP, MP4, WebM (max 100MB)</p>
+        <div class="upload-formats" aria-label="Supported formats">
+          <span class="format-tag">JPG</span><span class="format-tag">PNG</span><span class="format-tag">WebP</span><span class="format-tag">MP4</span><span class="format-tag">WebM</span>
+        </div>
+        <div class="file-preview" aria-live="polite">
+          <img class="preview-img" id="previewImg" alt="Preview of uploaded file">
+          <div class="preview-info">
+            <span id="previewName"></span>
+            <span id="previewSize"></span>
+            <span id="previewType"></span>
+          </div>
+        </div>
+        <input type="file" class="file-input" id="fileInput" accept="image/*,video/*" aria-label="Choose file">
+      </div>
+    </section>
+
+    <!-- Scan Section -->
+    <section class="scan-section" id="scanSection" aria-labelledby="scan-title" aria-live="polite">
+      <div class="scan-card">
+        <div class="scan-header">
+          <img class="scan-thumb" id="scanThumb" alt="File thumbnail">
+          <div class="scan-meta">
+            <h3 id="scanName"></h3>
+            <p id="scanDetails"></p>
+          </div>
+        </div>
+        <div class="progress-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Scanning progress">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#6366f1"/>
+              </linearGradient>
+            </defs>
+            <circle class="bg" cx="70" cy="70" r="60"/>
+            <circle class="fg" id="progressCircle" cx="70" cy="70" r="60"/>
+          </svg>
+          <div class="label">
+            <span class="value" id="progressValue">0</span>
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <p class="scan-status" id="scanStatus">तैयार हो रहा है...</p>
+        <div class="scan-steps" role="list" aria-label="Scan steps">
+          <div class="step" id="step1" role="listitem"><div class="step-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></div><span class="step-label">लोड हो रहा है</span></div>
+          <div class="step" id="step2" role="listitem"><div class="step-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><span class="step-label">विश्लेषण</span></div>
+          <div class="step" id="step3" role="listitem"><div class="step-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><span class="step-label">परिणाम</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Question Section -->
+    <section class="question-section" id="questionSection" aria-labelledby="question-title" aria-live="polite">
+      <div class="question-card">
+        <h2 id="question-title">आप क्या जांचना चाहते हैं?</h2>
+        <p>पूरी फाइल स्कैन करें या किसी खास हिस्से पर फोकस करें</p>
+        <div class="option-grid" role="radiogroup" aria-label="Analysis type">
+          <button class="option-btn" data-value="full" role="radio" aria-checked="false" tabindex="0">
+            <svg class="option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+            <span class="option-label">पूरा विश्लेषण</span>
+            <span class="option-desc">पूरी इमेज/वीडियो का AI स्कोर</span>
+          </button>
+          <button class="option-btn" data-value="region" role="radio" aria-checked="false" tabindex="0">
+            <svg class="option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/><path d="M12 7v5l4 2"/></svg>
+            <span class="option-label">खास हिस्सा</span>
+            <span class="option-desc">किसी एक एरिया को सेलेक्ट करें</span>
+          </button>
+          <button class="option-btn" data-value="frames" role="radio" aria-checked="false" tabindex="0">
+            <svg class="option-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2"/><rect x="14" y="2" width="8" height="8" rx="2"/><rect x="2" y="14" width="8" height="8" rx="2"/><rect x="14" y="14" width="8" height="8" rx="2"/></svg>
+            <span class="option-label">वीडियो फ्रेम्स</span>
+            <span class="option-desc">कई फ्रेम्स का औसत स्कोर (वीडियो के लिए)</span>
+          </button>
+        </div>
+        <div class="question-actions">
+          <button class="btn btn-primary" id="continueBtn" disabled><span class="btn-text">जारी रखें</span><span class="spinner" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Region Selector Section -->
+    <section class="region-section" id="regionSection" aria-labelledby="region-title" aria-live="polite">
+      <div class="region-card">
+        <div class="region-header">
+          <h2 id="region-title">क्षेत्र चुनें</h2>
+          <button class="btn btn-ghost" id="regionClear" style="display:none">साफ़ करें</button>
+        </div>
+        <div class="region-canvas-wrap">
+          <canvas class="region-canvas" id="regionCanvas" aria-label="Drag to select region of interest"></canvas>
+          <div class="region-overlay" id="regionOverlay"></div>
+        </div>
+        <div class="region-actions">
+          <button class="btn btn-primary" id="analyzeRegionBtn" disabled><span class="btn-text">इस क्षेत्र का विश्लेषण करें</span><span class="spinner" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="results-section" id="resultsSection" aria-labelledby="results-title" aria-live="polite">
+      <h2 id="results-title" style="font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;margin-bottom:20px;text-align:center;">विश्लेषण परिणाम</h2>
+      <div class="results-grid" id="resultsGrid"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+        <span class="logo-title">Bhavya Helping AI</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="#">गोपनीयता</a>
+        <a href="#">शर्तें</a>
+        <a href="#">GitHub</a>
+      </nav>
+      <p class="footer-copy">Client-side only · No data leaves your browser · Built with TensorFlow.js</p>
+    </div>
+  </footer>
+</div>
+
+<!-- Toast Container -->
+<div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+<!-- TensorFlow.js & Dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1"></script>
+<script>
+/* ===================== BHAVYA HELPING AI - CORE LOGIC ===================== */
+
+// ---------- State ----------
+const state = {
+  file: null,
+  fileType: null, // 'image' | 'video'
+  imageBitmap: null,
+  videoElement: null,
+  model: null,
+  analysisMode: null, // 'full' | 'region' | 'frames'
+  region: null, // {x,y,w,h} in canvas coords
+  results: []
+};
+
+// ---------- DOM Refs ----------
+const els = {
+  uploadZone: document.getElementById('uploadZone'),
+  fileInput: document.getElementById('fileInput'),
+  previewImg: document.getElementById('previewImg'),
+  previewName: document.getElementById('previewName'),
+  previewSize: document.getElementById('previewSize'),
+  previewType: document.getElementById('previewType'),
+  scanSection: document.getElementById('scanSection'),
+  scanThumb: document.getElementById('scanThumb'),
+  scanName: document.getElementById('scanName'),
+  scanDetails: document.getElementById('scanDetails'),
+  progressCircle: document.getElementById('progressCircle'),
+  progressValue: document.getElementById('progressValue'),
+  scanStatus: document.getElementById('scanStatus'),
+  step1: document.getElementById('step1'),
+  step2: document.getElementById('step2'),
+  step3: document.getElementById('step3'),
+  questionSection: document.getElementById('questionSection'),
+  optionBtns: document.querySelectorAll('.option-btn'),
+  continueBtn: document.getElementById('continueBtn'),
+  regionSection: document.getElementById('regionSection'),
+  regionCanvas: document.getElementById('regionCanvas'),
+  regionOverlay: document.getElementById('regionOverlay'),
+  regionClear: document.getElementById('regionClear'),
+  analyzeRegionBtn: document.getElementById('analyzeRegionBtn'),
+  resultsSection: document.getElementById('resultsSection'),
+  resultsGrid: document.getElementById('resultsGrid'),
+  resetBtn: document.getElementById('resetBtn'),
+  toast: document.getElementById('toast')
+};
+
+const CIRCUMFERENCE = 2 * Math.PI * 60; // 376.99
+els.progressCircle.style.strokeDasharray = CIRCUMFERENCE;
+els.progressCircle.style.strokeDashoffset = CIRCUMFERENCE;
+
+// ---------- Utils ----------
+const fmtBytes = (b) => {
+  if (b < 1024) return b + ' B';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+  return (b/1024/1024).toFixed(2) + ' MB';
+};
+
+function showToast(msg, type='info', duration=3500) {
+  els.toast.className = `toast toast-${type} show`;
+  els.toast.innerHTML = `
+    <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      ${type==='success'?'<polyline points="20 6 9 17 4 12"/>':type==='error'?'<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>':'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'}
+    </svg>
+    <span>${msg}</span>
+  `;
+  clearTimeout(els.toast._timer);
+  els.toast._timer = setTimeout(() => els.toast.classList.remove('show'), duration);
+}
+
+function setProgress(pct, statusText) {
+  const offset = CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, pct/100)));
+  els.progressCircle.style.strokeDashoffset = offset;
+  els.progressValue.textContent = Math.round(pct);
+  if (statusText) els.scanStatus.textContent = statusText;
+}
+
+function activateStep(n) {
+  [els.step1, els.step2, els.step3].forEach((el,i) => {
+    el.classList.remove('active','completed');
+    if (i+1 < n) el.classList.add('completed');
+    else if (i+1 === n) el.classList.add('active');
+  });
+}
+
+function showSection(...sections) {
+  [els.scanSection, els.questionSection, els.regionSection, els.resultsSection].forEach(s => s.classList.remove('active'));
+  sections.forEach(s => s.classList.add('active'));
+}
+
+function resetAll() {
+  state.file = null; state.fileType = null; state.imageBitmap = null; state.videoElement = null;
+  state.analysisMode = null; state.region = null; state.results = [];
+  els.uploadZone.classList.remove('has-file', 'drag-active');
+  els.fileInput.value = '';
+  showSection();
+  els.resultsGrid.innerHTML = '';
+}
+
+// ---------- File Handling ----------
+function handleFile(file) {
+  if (!file) return;
+  if (file.size > 100*1024*1024) { showToast('फाइल 100MB से बड़ी है', 'error'); return; }
+  const isVideo = file.type.startsWith('video/');
+  const isImage = file.type.startsWith('image/');
+  if (!isVideo && !isImage) { showToast('केवल इमेज या वीडियो फाइलें', 'error'); return; }
+
+  state.file = file;
+  state.fileType = isVideo ? 'video' : 'image';
+  els.uploadZone.classList.add('has-file');
+
+  const url = URL.createObjectURL(file);
+  els.previewImg.src = url;
+  els.previewName.textContent = file.name;
+  els.previewSize.textContent = fmtBytes(file.size);
+  els.previewType.textContent = (isVideo ? '🎬 ' : '🖼 ') + file.type.split('/')[1].toUpperCase();
+
+  // Scan thumb
+  els.scanThumb.src = url;
+  els.scanName.textContent = file.name;
+  els.scanDetails.textContent = `${isVideo ? 'वीडियो' : 'इमेज'} · ${fmtBytes(file.size)} · ${file.type}`;
+
+  if (isImage) {
+    loadImageBitmap(url).then(bmp => {
+      state.imageBitmap = bmp;
+      startScan();
+    });
+  } else {
+    // Video: create video element, load first frame
+    const video = document.createElement('video');
+    video.src = url;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.addEventListener('loadeddata', async () => {
+      state.videoElement = video;
+      // Seek to 10% for a representative frame
+      video.currentTime = Math.min(video.duration * 0.1, 1);
+      await new Promise(r => video.onseeked = r);
+      const bmp = await createImageBitmap(video);
+      state.imageBitmap = bmp;
+      startScan();
+    });
+    video.addEventListener('error', () => showToast('वीडियो लोड नहीं हो सका', 'error'));
+  }
+}
+
+function loadImageBitmap(url) {
+  return fetch(url).then(r => r.blob()).then(b => createImageBitmap(b));
+}
+
+els.uploadZone.addEventListener('click', () => els.fileInput.click());
+els.fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+// Drag & drop
+['dragenter','dragover'].forEach(evt => els.uploadZone.addEventListener(evt, e => { e.preventDefault(); els.uploadZone.classList.add('drag-active'); }));
+['dragleave','drop'].forEach(evt => els.uploadZone.addEventListener(evt, e => { e.preventDefault(); els.uploadZone.classList.remove('drag-active'); }));
+els.uploadZone.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+els.uploadZone.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); els.fileInput.click(); } });
+
+// ---------- Model Loading ----------
+async function loadModel() {
+  if (state.model) return state.model;
+  activateStep(1);
+  setProgress(10, 'TensorFlow.js लोड हो रहा है...');
+  // tfjs already loaded via script tag
+  setProgress(30, 'MobileNet मॉडल डाउनलोड हो रहा है...');
+  try {
+    state.model = await mobilenet.load({version: 2, alpha: 1.0});
+    setProgress(60, 'मॉडल तैयार');
+    showToast('AI मॉडल तैयार है', 'success');
+    return state.model;
+  } catch (err) {
+    console.error(err);
+    showToast('मॉडल लोड नहीं हो सका — ऑफलाइन मोड में चल रहा है', 'warn');
+    // Fallback: dummy model object
+    state.model = { classify: async () => [{className: 'unknown', probability: 0.5}] };
+    return state.model;
+  }
+}
+
+// ---------- Analysis Helpers ----------
+// Real heuristic checks (no API, runs in browser)
+function analyzeHeuristics(imageData, width, height) {
+  const data = imageData.data;
+  let rSum=0,gSum=0,bSum=0, lumSum=0, saturationSum=0;
+  const sampleStep = Math.max(1, Math.floor(data.length / 4 / 50000)); // sample ~50k pixels max
+  for (let i=0; i<data.length; i+=4*sampleStep) {
+    const r=data[i], g=data[i+1], b=data[i+2];
+    rSum+=r; gSum+=g; bSum+=b;
+    const lum = 0.299*r + 0.587*g + 0.114*b;
+    lumSum += lum;
+    const max = Math.max(r,g,b), min = Math.min(r,g,b);
+    saturationSum += max===0 ? 0 : (max-min)/max;
+  }
+  const n = Math.ceil(data.length/4/sampleStep);
+  const avgR = rSum/n, avgG = gSum/n, avgB = bSum/n;
+  const avgLum = lumSum/n;
+  const avgSat = saturationSum/n;
+
+  // Noise estimation (high freq variance)
+  let noiseVar = 0;
+  const stride = width*4;
+  for (let y=1; y<height-1; y+=4) {
+    for (let x=1; x<width-1; x+=4) {
+      const idx = (y*width+x)*4;
+      const cLum = 0.299*data[idx] + 0.587*data[idx+1] + 0.114*data[idx+2];
+      const nLum = 0.299*data[idx-stride] + 0.587*data[idx-stride+1] + 0.114*data[idx-stride+2];
+      const sLum = 0.299*data[idx+stride] + 0.587*data[idx+stride+1] + 0.114*data[idx+stride+2];
+      const wLum = 0.299*data[idx-4] + 0.587*data[idx-3] + 0.114*data[idx-2];
+      const eLum = 0.299*data[idx+4] + 0.587*data[idx+5] + 0.114*data[idx+6];
+      const lap = Math.abs(cLum*4 - nLum - sLum - wLum - eLum);
+      noiseVar += lap;
+    }
+  }
+  noiseVar /= ((height/4)*(width/4)) || 1;
+
+  // JPEG artifact check (blockiness at 8x8 boundaries)
+  let blockScore = 0;
+  for (let y=8; y<height; y+=8) {
+    for (let x=0; x<width; x+=8) {
+      const idx = (y*width+x)*4;
+      if (idx+4 < data.length) {
+        const l1 = 0.299*data[idx] + 0.587*data[idx+1] + 0.114*data[idx+2];
+        const l2 = 0.299*data[idx+4] + 0.587*data[idx+5] + 0.114*data[idx+6];
+        blockScore += Math.abs(l1-l2);
+      }
+    }
+  }
+  blockScore /= (height/8 * width/8) || 1;
+
+  // Color distribution entropy (simplified)
+  const histR = new Array(16).fill(0), histG = new Array(16).fill(0), histB = new Array(16).fill(0);
+  for (let i=0; i<data.length; i+=4) {
+    histR[data[i]>>4]++; histG[data[i+1]>>4]++; histB[data[i+2]>>4]++;
+  }
+  function entropy(hist) {
+    const total = hist.reduce((a,b)=>a+b,0);
+    let e=0; for (const v of hist) if (v>0) { const p=v/total; e -= p*Math.log2(p); }
+    return e;
+  }
+  const colorEntropy = (entropy(histR)+entropy(histG)+entropy(histB))/3;
+
+  // Heuristic AI score (0-100, higher = more likely AI)
+  // These thresholds are rough heuristics based on common AI-gen artifacts
+  let aiScore = 0;
+  // Low noise (AI images often smoother)
+  if (noiseVar < 8) aiScore += 20;
+  else if (noiseVar < 15) aiScore += 10;
+  // High blockiness (JPEG recompression artifacts from AI tools)
+  if (blockScore > 3) aiScore += 15;
+  else if (blockScore > 1.5) aiScore += 8;
+  // Color entropy (AI tends to have certain distributions)
+  if (colorEntropy < 3.2) aiScore += 15;
+  else if (colorEntropy < 3.6) aiScore += 8;
+  // Saturation (AI often oversaturated)
+  if (avgSat > 0.65) aiScore += 10;
+  else if (avgSat > 0.5) aiScore += 5;
+  // Luminance distribution
+  if (avgLum > 200 || avgLum < 50) aiScore += 5;
+
+  // Clamp
+  aiScore = Math.max(0, Math.min(95, aiScore));
+
+  return {
+    aiScore,
+    humanScore: 100 - aiScore,
+    metrics: {
+      noise: Math.round(noiseVar*10)/10,
+      blockiness: Math.round(blockScore*10)/10,
+      colorEntropy: Math.round(colorEntropy*100)/100,
+      avgSaturation: Math.round(avgSat*100),
+      avgLuminance: Math.round(avgLum)
+    }
+  };
+}
+
+function getImageDataFromBitmap(bmp, region=null) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  const w = region ? region.w : bmp.width;
+  const h = region ? region.h : bmp.height;
+  canvas.width = w; canvas.height = h;
+  if (region) {
+    ctx.drawImage(bmp, region.x, region.y, region.w, region.h, 0, 0, w, h);
+  } else {
+    ctx.drawImage(bmp, 0, 0, w, h);
+  }
+  return ctx.getImageData(0, 0, w, h);
+}
+
+// ---------- Scan Flow ----------
+async function startScan() {
+  showSection(els.scanSection);
+  activateStep(1);
+  setProgress(5, 'शुरू कर रहा है...');
+
+  await loadModel();
+  activateStep(2);
+  setProgress(50, 'इमेज विश्लेषण हो रही है...');
+
+  // Run heuristic analysis
+  const fullData = getImageDataFromBitmap(state.imageBitmap);
+  const heuristics = analyzeHeuristics(fullData, state.imageBitmap.width, state.imageBitmap.height);
+
+  // Run MobileNet classification (for content context)
+  let mobilenetPreds = [];
+  try {
+    const tensor = tf.browser.fromPixels(state.imageBitmap).resizeNearestNeighbor([224,224]).toFloat().expandDims();
+    mobilenetPreds = await state.model.classify(tensor);
+    tensor.dispose();
+  } catch (e) { console.warn('MobileNet classify failed', e); }
+
+  setProgress(80, 'परिणाम तैयार कर रहा है...');
+  activateStep(3);
+  setProgress(100, 'पूरा हुआ!');
+
+  // Store base heuristics for later use
+  state.baseHeuristics = heuristics;
+  state.mobilenetPreds = mobilenetPreds;
+
+  // After short delay, show question section
+  setTimeout(() => {
+    showSection(els.questionSection);
+    els.scanStatus.textContent = 'विश्लेषण पूरा — अब चुनें क्या जांचना है';
+  }, 600);
+}
+
+// ---------- Question Section ----------
+els.optionBtns.forEach(btn => {
+  btn.addEventListener('click', () => selectOption(btn.dataset.value));
+  btn.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); selectOption(btn.dataset.value); } });
+});
+
+function selectOption(val) {
+  state.analysisMode = val;
+  els.optionBtns.forEach(b => {
+    const selected = b.dataset.value === val;
+    b.classList.toggle('selected', selected);
+    b.setAttribute('aria-checked', selected);
+  });
+  els.continueBtn.disabled = false;
+}
+
+els.continueBtn.addEventListener('click', async () => {
+  if (!state.analysisMode) return;
+  els.continueBtn.classList.add('btn-loading');
+  els.continueBtn.disabled = true;
+
+  if (state.analysisMode === 'region') {
+    showSection(els.regionSection);
+    setupRegionCanvas();
+  } else if (state.analysisMode === 'frames') {
+    await analyzeVideoFrames();
+  } else {
+    // Full analysis - use base heuristics
+    renderResults([{ label: 'पूरा विश्लेषण', ...state.baseHeuristics, mobilenet: state.mobilenetPreds }]);
+  }
+  els.continueBtn.classList.remove('btn-loading');
+});
+
+// ---------- Region Selection ----------
+function setupRegionCanvas() {
+  const bmp = state.imageBitmap;
+  const maxW = Math.min(720, window.innerWidth - 48);
+  const scale = Math.min(1, maxW / bmp.width);
+  const cw = bmp.width * scale;
+  const ch = bmp.height * scale;
+
+  els.regionCanvas.width = cw;
+  els.regionCanvas.height = ch;
+  els.regionCanvas.style.width = cw + 'px';
+  els.regionCanvas.style.height = ch + 'px';
+
+  const ctx = els.regionCanvas.getContext('2d');
+  ctx.drawImage(bmp, 0, 0, cw, ch);
+
+  // Selection logic
+  let selecting = false, startX=0, startY=0;
+  const overlay = els.regionOverlay;
+  overlay.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'region-box';
+  overlay.appendChild(box);
+
+  function updateBox(x,y,w,h) {
+    box.style.left = Math.min(x, x+w) + 'px';
+    box.style.top = Math.min(y, y+h) + 'px';
+    box.style.width = Math.abs(w) + 'px';
+    box.style.height = Math.abs(h) + 'px';
+    box.classList.toggle('active', Math.abs(w)>10 && Math.abs(h)>10);
+    if (Math.abs(w)>10 && Math.abs(h)>10) {
+      box.textContent = `${Math.abs(w)}×${Math.abs(h)}`;
+      state.region = {
+        x: Math.min(x, x+w)/scale,
+        y: Math.min(y, y+h)/scale,
+        w: Math.abs(w)/scale,
+        h: Math.abs(h)/scale
+      };
+      els.analyzeRegionBtn.disabled = false;
+      els.regionClear.style.display = 'inline-flex';
+    } else {
+      state.region = null;
+      els.analyzeRegionBtn.disabled = true;
+      els.regionClear.style.display = 'none';
+    }
+  }
+
+  els.regionCanvas.addEventListener('mousedown', onDown);
+  els.regionCanvas.addEventListener('touchstart', onDown, {passive:true});
+
+  function onDown(e) {
+    e.preventDefault();
+    selecting = true;
+    const rect = els.regionCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    startX = clientX - rect.left;
+    startY = clientY - rect.top;
+    updateBox(startX, startY, 0, 0);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchmove', onMove, {passive:true});
+    window.addEventListener('touchend', onUp);
+  }
+  function onMove(e) {
+    if (!selecting) return;
+    const rect = els.regionCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = Math.max(0, Math.min(cw, clientX - rect.left));
+    const y = Math.max(0, Math.min(ch, clientY - rect.top));
+    updateBox(startX, startY, x - startX, y - startY);
+  }
+  function onUp() {
+    selecting = false;
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('touchend', onUp);
+  }
+
+  els.regionClear.onclick = () => {
+    state.region = null;
+    box.classList.remove('active');
+    els.analyzeRegionBtn.disabled = true;
+    els.regionClear.style.display = 'none';
+  };
+
+  els.analyzeRegionBtn.onclick = async () => {
+    if (!state.region) return;
+    els.analyzeRegionBtn.classList.add('btn-loading');
+    els.analyzeRegionBtn.disabled = true;
+    const regionData = getImageDataFromBitmap(state.imageBitmap, {
+      x: Math.round(state.region.x),
+      y: Math.round(state.region.y),
+      w: Math.round(state.region.w),
+      h: Math.round(state.region.h)
+    });
+    const heuristics = analyzeHeuristics(regionData, state.region.w, state.region.h);
+    renderResults([{ label: 'चुना गया क्षेत्र', ...heuristics }]);
+    els.analyzeRegionBtn.classList.remove('btn-loading');
+  };
+}
+
+// ---------- Video Frames Analysis ----------
+async function analyzeVideoFrames() {
+  if (!state.videoElement) { showToast('वीडियो नहीं मिला', 'error'); return; }
+  showSection(els.scanSection); // reuse scan UI
+  activateStep(1);
+  setProgress(10, 'वीडियो फ्रेम्स निकाल रहा है...');
+
+  const video = state.videoElement;
+  const duration = video.duration;
+  const frameCount = Math.min(8, Math.max(3, Math.floor(duration / 2))); // 3-8 frames
+  const timestamps = Array.from({length: frameCount}, (_,i) => (i+0.5) * duration / frameCount);
+  const frameResults = [];
+
+  for (let i=0; i<timestamps.length; i++) {
+    const t = timestamps[i];
+    activateStep(2);
+    setProgress(20 + Math.round(60 * i / timestamps.length), `फ्रेम ${i+1}/${timestamps.length} विश्लेषण...`);
+    video.currentTime = t;
+    await new Promise(r => video.onseeked = r);
+    const bmp = await createImageBitmap(video);
+    const data = getImageDataFromBitmap(bmp);
+    const heuristics = analyzeHeuristics(data, bmp.width, bmp.height);
+    frameResults.push({ label: `फ्रेम ${i+1} (${t.toFixed(1)}s)`, ...heuristics });
+    bmp.close();
+  }
+
+  activateStep(3);
+  setProgress(90, 'औसत निकाल रहा है...');
+
+  // Average scores
+  const avgAI = frameResults.reduce((s,r)=>s+r.aiScore,0)/frameResults.length;
+  const avgMetrics = {};
+  for (const key of ['noise','blockiness','colorEntropy','avgSaturation','avgLuminance']) {
+    avgMetrics[key] = Math.round(frameResults.reduce((s,r)=>s+r.metrics[key],0)/frameResults.length * 100)/100;
+  }
+
+  const combined = {
+    label: 'वीडियो औसत',
+    aiScore: Math.round(avgAI),
+    humanScore: 100 - Math.round(avgAI),
+    metrics: avgMetrics,
+    frames: frameResults
+  };
+
+  setProgress(100, 'पूरा हुआ!');
+  setTimeout(() => renderResults([combined]), 400);
+}
+
+// ---------- Results Rendering ----------
+function renderResults(results) {
+  state.results = results;
+  showSection(els.resultsSection);
+  els.resultsGrid.innerHTML = '';
+
+  results.forEach((r, idx) => {
+    const isAI = r.aiScore > 60;
+    const isHuman = r.aiScore < 35;
+    const badgeClass = isAI ? 'badge-ai' : isHuman ? 'badge-human' : 'badge-mixed';
+    const scoreClass = isAI ? 'ai' : isHuman ? 'human' : 'mixed';
+    const barClass = isAI ? 'bar-ai' : isHuman ? 'bar-human' : 'bar-mixed';
+
+    const card = document.createElement('article');
+    card.className = 'result-card';
+    card.style.animationDelay = `${idx * 80}ms`;
+    card.innerHTML = `
+      <div class="result-header">
+        <h3 class="result-title">${r.label}</h3>
+        <span class="result-badge ${badgeClass}">${isAI?'AI Generated':isHuman?'Likely Real':'Mixed / Unsure'}</span>
+      </div>
+      <div class="result-score">
+        <div class="score-value ${scoreClass}">${r.aiScore}%</div>
+        <div class="score-label">AI Confidence</div>
+      </div>
+      <div class="result-details">
+        <div class="detail-item">
+          <span class="detail-label">AI Probability</span>
+          <div class="detail-bar"><div class="detail-bar-fill ${barClass}" style="width:${r.aiScore}%"></div></div>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Human Probability</span>
+          <div class="detail-bar"><div class="detail-bar-fill bar-human" style="width:${r.humanScore}%"></div></div>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Noise Level</span>
+          <span class="detail-value">${r.metrics.noise}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Blockiness</span>
+          <span class="detail-value">${r.metrics.blockiness}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Color Entropy</span>
+          <span class="detail-value">${r.metrics.colorEntropy}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Saturation</span>
+          <span class="detail-value">${r.metrics.avgSaturation}%</span>
+        </div>
+      </div>
+      ${r.frames ? `<div class="result-details" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--card-border);">
+        <strong style="color:var(--fg);font-size:.85rem;">फ्रेम-वाइज स्कोर:</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          ${r.frames.map(f => `<span style="background:var(--bg);padding:4px 10px;border-radius:8px;font-size:.7rem;border:1px solid var(--card-border);">${f.label}: ${f.aiScore}%</span>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="disclaimer">
+        <strong>अस्वीकरण:</strong> यह ब्राउज़र-आधारित अनुमान है, कोई प्रमाण नहीं। परिणाम ह्यूरिस्टिक विश्लेषण (शोर, कलाकृतियाँ, रंग वितरण) और MobileNet संदर्भ पर आधारित हैं। वास्तविक AI-जनित पहचान के लिए विशेष मॉडल की आवश्यकता होती है। कृपया महत्वपूर्ण निर्णयों के लिए केवल इस पर भरोसा न करें।
+      </div>
+    `;
+    els.resultsGrid.appendChild(card);
+  });
+}
+
+// ---------- Reset ----------
+els.resetBtn.addEventListener('click', () => {
+  resetAll();
+  showToast('नई जांच शुरू', 'info');
+});
+
+// ---------- Init ----------
+(function init() {
+  // Check TF.js loaded
+  if (typeof tf === 'undefined') {
+    showToast('TensorFlow.js लोड नहीं हुआ — ऑफलाइन मोड', 'warn');
+  }
+  console.log('%c🚀 Bhavya Helping AI Ready', 'color:#22d3ee;font-size:1.2rem;font-weight:700;');
+})();
+
+</script>
+</body>
+</html>
